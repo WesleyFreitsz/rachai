@@ -1,0 +1,252 @@
+:host {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--night) url('/mesa-celular.webp') 50% 0 / cover no-repeat;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+canvas,
+.strings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+canvas {
+  opacity: 0;
+  transition: opacity 700ms var(--ease);
+}
+
+.strings line {
+  stroke: #dcbd86;
+  stroke-width: 4;
+  stroke-dasharray: 7 2;
+  filter: drop-shadow(1px 3px 1px rgb(12 5 2 / 60%));
+}
+
+.art,
+.picture,
+.strings {
+  transition: opacity 500ms var(--ease);
+}
+
+:host(.ready) canvas {
+  opacity: 1;
+}
+
+:host(.ready) :is(.art, .picture, .strings) {
+  opacity: 0;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.seat,
+.piece,
+.slip {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+.seat {
+  container-type: inline-size;
+}
+
+.coaster,
+.thing,
+.note {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: 4px 8px 9px rgb(14 6 2 / 55%);
+}
+
+.coaster {
+  border-radius: 50%;
+}
+
+.coaster.target {
+  box-shadow:
+    0 0 0 4px var(--amber),
+    0 0 0 8px rgb(20 9 3 / 55%);
+}
+
+.strip {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  display: grid;
+  max-width: 132cqw;
+  padding: 3px 9px 4px;
+  border-radius: 2px;
+  background: linear-gradient(178deg, #f6ebcf, #e3cf9f);
+  box-shadow:
+    inset 0 1px 0 #fffaea,
+    2px 4px 5px rgb(14 6 2 / 50%);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  line-height: 1.15;
+  text-align: center;
+  translate: -50% 0;
+  transition: translate 160ms var(--ease);
+}
+
+.name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail {
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.coaster:hover .strip {
+  translate: -50% -2px;
+}
+
+@container (max-width: 4.6rem) {
+  .strip {
+    padding-inline: 5px;
+    font-size: 0.875rem;
+  }
+
+  .detail {
+    display: none;
+  }
+}
+
+.picture {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  height: auto;
+  filter: drop-shadow(5px 9px 5px rgb(14 6 2 / 50%));
+  translate: -50% -50%;
+}
+
+.thing {
+  border-radius: 10px;
+  cursor: grab;
+  touch-action: none;
+}
+
+:host(.dragging) .thing {
+  cursor: grabbing;
+}
+
+.held {
+  z-index: 2;
+}
+
+.held .picture {
+  scale: 1.12;
+}
+
+.tag {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  z-index: 1;
+  width: max-content;
+  max-width: 11rem;
+  padding: 2px 8px 3px;
+  border-radius: 2px;
+  background: var(--bottle-deep);
+  box-shadow: 2px 4px 6px rgb(14 6 2 / 50%);
+  color: var(--cream);
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  opacity: 0;
+  pointer-events: none;
+  translate: -50% 4px;
+  transition:
+    opacity 160ms var(--ease),
+    translate 160ms var(--ease);
+}
+
+.thing.loose .tag {
+  background: var(--amber);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.thing:is(:hover, :focus-visible, .loose) .tag {
+  opacity: 1;
+  translate: -50% 0;
+}
+
+:host(.dragging) .tag {
+  opacity: 0;
+}
+
+.slip {
+  height: 3rem;
+}
+
+.note {
+  display: grid;
+  place-content: center;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  line-height: 1.1;
+}
+
+.note > span:first-child {
+  padding: 3px 7px 4px;
+  border-radius: 2px;
+  background: #f8efd6;
+  box-shadow: 2px 3px 5px rgb(14 6 2 / 40%);
+  white-space: nowrap;
+}
+
+.note.paid > span:first-child {
+  background: #d5dfc0;
+}
+
+.stamp {
+  justify-self: center;
+  margin-top: -3px;
+  padding: 1px 7px 2px;
+  border-radius: 2px;
+  background: var(--bottle);
+  color: var(--cream);
+  rotate: -5deg;
+}
+
+:host(:not(.ready)) .note > span:first-child {
+  padding: 12px 10px;
+}
+
+@media (min-width: 64rem) {
+  :host {
+    background-image: url('/mesa.webp');
+  }
+
+  .strip {
+    font-size: 1rem;
+  }
+}

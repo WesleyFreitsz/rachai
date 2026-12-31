@@ -1,0 +1,97 @@
+<canvas #canvas aria-hidden="true"></canvas>
+
+<svg class="strings" aria-hidden="true">
+  @for (string of strings(); track string.id) {
+    <line [attr.x1]="string.x1" [attr.y1]="string.y1" [attr.x2]="string.x2" [attr.y2]="string.y2" />
+  }
+</svg>
+
+<ul class="coasters" [attr.aria-label]="interactive() ? 'Quem está na mesa' : null" [attr.aria-hidden]="!interactive() || null">
+  @for (person of coasters(); track person.id) {
+    <li
+      class="seat"
+      [style.left.px]="person.x"
+      [style.top.px]="person.y"
+      [style.width.px]="person.size"
+      [style.height.px]="person.size * squash"
+    >
+      <img class="art" [src]="person.art" alt="" />
+      @if (interactive()) {
+        <button
+          type="button"
+          class="coaster"
+          [class.target]="drag()?.personId === person.id"
+          (click)="personPicked.emit(person.id)"
+          (pointerenter)="point(person.id)"
+          (pointerleave)="point(null)"
+          (focus)="point(person.id)"
+          (blur)="point(null)"
+        >
+          <span class="strip">
+            <span class="name">{{ person.name }}</span>
+            <span class="detail">{{ person.detail }}</span>
+          </span>
+        </button>
+      } @else if (person.name) {
+        <span class="strip"><span class="name">{{ person.name }}</span></span>
+      }
+    </li>
+  }
+</ul>
+
+@if (pieces().length) {
+  <ul class="things" [attr.aria-label]="interactive() ? 'Itens na mesa' : null" [attr.aria-hidden]="!interactive() || null">
+    @for (piece of pieces(); track piece.id) {
+      <li
+        class="piece"
+        [class.held]="piece.held"
+        [style.left.px]="piece.x"
+        [style.top.px]="piece.y"
+        [style.width.px]="piece.width"
+        [style.height.px]="piece.height"
+      >
+        <img class="picture" [src]="piece.source" [style.width.px]="piece.picture" alt="" />
+        @if (interactive()) {
+          <button
+            type="button"
+            class="thing"
+            [class.loose]="piece.loose"
+            aria-describedby="drag-help"
+            (click)="pickThing(piece.id)"
+            (pointerdown)="grab($event, piece.id)"
+            (pointermove)="move($event)"
+            (pointerup)="drop()"
+            (pointercancel)="letGo()"
+            (pointerenter)="point(piece.id)"
+            (pointerleave)="point(null)"
+            (focus)="point(piece.id)"
+            (blur)="point(null)"
+          >
+            <span class="tag">{{ piece.name }}{{ piece.loose ? ': sem dono' : '' }}</span>
+          </button>
+        }
+      </li>
+    }
+  </ul>
+  @if (interactive()) {
+    <p id="drag-help" class="hidden">
+      Arraste até uma bolacha para dividir, ou abra o item e marque quem consumiu.
+    </p>
+  }
+}
+
+@if (slips().length) {
+  <ul class="slips" aria-label="Bilhetes de quem paga quem">
+    @for (slip of slips(); track slip.id) {
+      <li class="slip" [style.left.px]="slip.x" [style.top.px]="slip.y" [style.width.px]="slip.width">
+        <button type="button" class="note" [class.paid]="slip.paid" (click)="notePicked.emit(slip.id)">
+          <span>{{ slip.label }}</span>
+          <span class="hidden">{{ slip.detail }}</span>
+          @if (slip.paid) {
+            <span class="stamp">pago</span>
+          }
+        </button>
+      </li>
+    }
+  </ul>
+}
