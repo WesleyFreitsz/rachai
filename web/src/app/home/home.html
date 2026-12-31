@@ -1,0 +1,98 @@
+<main class="room">
+  <a class="sign" routerLink="/">Rachaí</a>
+  <app-table-top [people]="seats()" [things]="things" [interactive]="false" />
+
+  <section class="plaque" aria-label="Mesa de exemplo">
+    <p>
+      Quer só mexer? O aniversário do Tavinho já está na mesa: cinco pessoas, sete itens e uma porção sem
+      dono.
+    </p>
+    <button type="button" class="button" [disabled]="opening()" (click)="openExample()">
+      {{ opening() === 'example' ? 'Abrindo…' : 'Abrir mesa de exemplo' }}
+    </button>
+  </section>
+
+  <form class="paper" (submit)="open($event)">
+    <h1>A conta do bar, dividida justo</h1>
+    <p>Cada um paga o que consumiu, e a mesa inteira se acerta com o menor número de Pix.</p>
+
+    <label class="field">
+      <span>Nome da mesa</span>
+      <input
+        #titleField
+        required
+        maxlength="40"
+        autocomplete="off"
+        placeholder="Sexta no bar da esquina"
+        [value]="title()"
+        (input)="title.set(titleField.value)"
+      />
+    </label>
+
+    <label class="field">
+      <span>Seu nome</span>
+      <input
+        #hostField
+        required
+        maxlength="24"
+        autocomplete="given-name"
+        [value]="host()"
+        (input)="host.set(hostField.value)"
+      />
+    </label>
+
+    <div class="more">
+      <label class="field">
+        <span>Quem mais está?</span>
+        <input
+          #guestField
+          maxlength="24"
+          autocomplete="off"
+          enterkeyhint="done"
+          [disabled]="guests().length + 1 >= maxPeople"
+          [value]="guest()"
+          (input)="guest.set(guestField.value)"
+          (keydown.enter)="confirmGuest($event)"
+        />
+      </label>
+      <button
+        type="button"
+        class="button quiet"
+        [disabled]="guests().length + 1 >= maxPeople"
+        (click)="seatGuest(); guestField.focus()"
+      >
+        Pôr na mesa
+      </button>
+    </div>
+
+    @if (seated().length) {
+      <ul class="plain-list guests" aria-label="Quem já está na mesa">
+        @for (person of seated(); track person.name) {
+          <li>
+            <img [src]="person.art" width="36" height="36" alt="" />
+            <span>{{ person.name }}</span>
+            <button
+              type="button"
+              class="button quiet"
+              [attr.aria-label]="'Tirar ' + person.name"
+              (click)="removeGuest(person.name)"
+            >
+              Tirar
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="hint">Se preferir, abra a mesa agora e mande o link. Cada um entra com o próprio nome.</p>
+    }
+
+    @if (failure(); as message) {
+      <p class="failure" role="alert">{{ message }}</p>
+    }
+
+    <button class="button" [disabled]="opening()">
+      {{ opening() === 'mine' ? 'Abrindo…' : 'Abrir a mesa' }}
+    </button>
+    <p class="hint">Sem cadastro. O link da mesa é o convite, e ela é apagada depois de 30 dias.</p>
+  </form>
+</main>
