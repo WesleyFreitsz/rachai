@@ -1,11 +1,8 @@
 import { fileURLToPath } from 'node:url';
-import { PGlite } from '@electric-sql/pglite';
 import { Global, Inject, Logger, Module, type OnApplicationShutdown } from '@nestjs/common';
-import { drizzle as drizzlePool } from 'drizzle-orm/node-postgres';
-import { migrate as migratePool } from 'drizzle-orm/node-postgres/migrator';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
-import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
-import { migrate as migratePglite } from 'drizzle-orm/pglite/migrator';
 import { Pool } from 'pg';
 import { config } from '../config.js';
 
@@ -24,15 +21,18 @@ const migrationsFolder = fileURLToPath(new URL('../../drizzle', import.meta.url)
 
 async function connect(): Promise<Connection> {
   if (config.databaseUrl.startsWith('pglite:')) {
+    const { PGlite } = await import('@electric-sql/pglite');
+    const { drizzle } = await import('drizzle-orm/pglite');
+    const { migrate } = await import('drizzle-orm/pglite/migrator');
     const client = new PGlite(config.databaseUrl.slice('pglite:'.length));
-    const db = drizzlePglite(client);
-    await migratePglite(db, { migrationsFolder });
+    const db = drizzle(client);
+    await migrate(db, { migrationsFolder });
     return { db, close: () => client.close() };
   }
   const pool = new Pool({ connectionString: config.databaseUrl });
   pool.on('error', ({ name }) => new Logger('Database').error(`Conexão com o banco caiu: ${name}`));
-  const db = drizzlePool(pool);
-  await migratePool(db, { migrationsFolder });
+  const db = drizzle(pool);
+  await migrate(db, { migrationsFolder });
   return { db, close: () => pool.end() };
 }
 

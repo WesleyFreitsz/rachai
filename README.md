@@ -4,7 +4,7 @@ Divide a conta do bar pelo que cada um consumiu e diz quem paga quem, com o meno
 
 A tela é uma mesa de boteco em 3D. Cada pessoa é uma bolacha de chope e cada item lançado aparece em cima da madeira. Arrastar a porção de fritas até uma bolacha põe aquela pessoa na divisão, com um barbante ligando os dois. Quando a conta fecha, a mesa é varrida, as moedas correm entre as bolachas e sobram os bilhetes de quem paga quem. Cada bilhete abre no QR do Pix.
 
-Não tem cadastro. O link da mesa é o convite, quem abre escolhe quem é, e o que um lança aparece para os outros na hora. Dá para fazer tudo pelo teclado, sem arrastar nada, e a página funciona sem WebGL.
+Não tem cadastro. O link da mesa é o convite, quem abre escolhe quem é, e o que um lança aparece para os outros em poucos segundos. Dá para fazer tudo pelo teclado, sem arrastar nada, e a página funciona sem WebGL.
 
 `api/` é NestJS 12 com Drizzle e PostgreSQL. `web/` é Angular 22 com Three.js.
 
@@ -50,11 +50,20 @@ Nenhuma é obrigatória para rodar no computador. O modelo está em `api/.env.ex
 | --- | --- |
 | `DATABASE_URL` | Postgres de produção. Vazia, a API usa o PGlite em `api/.data` |
 | `PORT` | Porta da API. Padrão: 3106 |
-| `TRUSTED_PROXIES` | Quantos proxies existem na frente da API, para o limite por IP contar o endereço certo |
+| `TRUSTED_PROXIES` | Quantos proxies existem na frente da API, para o limite por IP contar o endereço certo. Na Vercel é 1 sem precisar definir |
+
+## Publicar na Vercel
+
+`vercel.json` publica o site como arquivo estático e a API como função (`api/index.js`), no mesmo endereço. Só `DATABASE_URL` precisa ser criada no projeto, com um Postgres. O build aplica as migrations subindo a própria função uma vez, então ele falha se a API não sobe.
+
+Uma função pode ter várias cópias e morrer a qualquer momento, e isso decidiu duas coisas:
+
+- Cada página aberta pergunta a revisão da mesa a cada 3 segundos e só baixa a comanda quando o número muda. Com a aba escondida, ela para. A primeira versão usava uma conexão aberta com o servidor (SSE), que não avisa quem está em outra cópia.
+- As mesas vencidas são apagadas uma vez por dia por um agendamento que chama `/api/bills/cleanup`, e também quando alguém abre uma mesa nova. O endereço é público porque só apaga o que já venceu. Mesa vencida deixa de abrir na hora, mesmo antes da limpeza.
 
 ## Privacidade
 
-O banco guarda só o hash do link e do lugar de cada pessoa. A chave Pix de alguém só é entregue a quem tem que pagar a essa pessoa. A mesa é apagada com tudo dentro depois de 30 dias, e a de exemplo depois de um. O log de erro não leva nome, chave nem link.
+O banco guarda só o hash do link e do lugar de cada pessoa. A chave Pix de alguém só é entregue a quem tem que pagar a essa pessoa. A mesa deixa de abrir depois de 30 dias, e a de exemplo depois de um. A limpeza do dia apaga tudo o que havia nela. O log de erro não leva nome, chave nem link.
 
 ## Limites conhecidos
 
@@ -62,7 +71,7 @@ O banco guarda só o hash do link e do lugar de cada pessoa. A chave Pix de algu
 - A API confere o formato da chave Pix, mas não tem como saber se ela existe.
 - O lugar de cada pessoa fica guardado no navegador. Quem troca de aparelho pede para quem abriu a mesa liberar o lugar. Se quem abriu também perder o navegador, ninguém libera.
 - Duas pessoas editando o mesmo item recebem aviso e escolhem qual versão fica. Em taxas e nomes vale a última gravação.
-- O aviso ao vivo sai da memória do processo. Com mais de uma instância da API, seria preciso um canal comum entre elas.
-- A mesa mostra até 14 itens por vez. A comanda mostra todos.
+- O limite de mesas novas (20 por hora) e de escritas (240 por minuto) por endereço fica na memória. Com várias cópias da API, cada uma conta o seu.
+- A mesa mostra até 14 itens por vez. No celular, com mais de dez pessoas, os nomes compridos aparecem cortados nas bolachas. A comanda mostra tudo por inteiro.
 
 Projeto de portfólio, sem fins comerciais.
