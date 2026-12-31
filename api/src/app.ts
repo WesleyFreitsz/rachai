@@ -1,8 +1,8 @@
-import { BadRequestException, type ExecutionContext, Module, StandardSchemaValidationPipe } from '@nestjs/common';
-import { APP_GUARD, NestFactory } from '@nestjs/core';
+import { BadRequestException, Module, StandardSchemaValidationPipe } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import type { NextFunction, Request, Response } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { BillsModule } from './bills/bills.module.js';
 import { HttpErrorFilter } from './common/http-error.filter.js';
@@ -11,20 +11,20 @@ import { DatabaseModule } from './db/database.js';
 
 z.config(z.locales.pt());
 
-const isRead = (context: ExecutionContext) => context.switchToHttp().getRequest<Request>().method === 'GET';
+const MINUTE_MS = 60_000;
+const OPENING_PATH = /^\/(example\/?)?$/i;
 
-@Module({
-  imports: [
-    DatabaseModule,
-    BillsModule,
-    ThrottlerModule.forRoot({
-      throttlers: [{ limit: 240, ttl: 60_000 }],
-      skipIf: isRead,
-      errorMessage: 'Muita coisa de uma vez. Espere um pouco e tente de novo.',
-    }),
-  ],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
-})
+const isRead = ({ method }: Request) => method === 'GET' || method === 'HEAD';
+
+const limitPerAddress = (limit: number, windowMs: number, skip: (request: Request) => boolean) =>
+  rateLimit({
+    limit,
+    windowMs,
+    skip,
+    message: { statusCode: 429, message: 'Muita coisa de uma vez. Espere um pouco e tente de novo.' },
+  });
+
+@Module({ imports: [DatabaseModule, BillsModule] })
 export class AppModule {}
 
 export async function createApp(): Promise<NestExpressApplication> {
@@ -35,6 +35,11 @@ export async function createApp(): Promise<NestExpressApplication> {
   app.setGlobalPrefix('api');
   app.set('trust proxy', config.trustedProxies);
   app.disable('x-powered-by');
+  app.use(
+    '/api/bills',
+    limitPerAddress(240, MINUTE_MS, isRead),
+    limitPerAddress(20, 60 * MINUTE_MS, (request) => isRead(request) || !OPENING_PATH.test(request.path)),
+  );
   app.useBodyParser('json', { limit: '32kb' });
   app.use((_request: Request, response: Response, next: NextFunction) => {
     response.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
