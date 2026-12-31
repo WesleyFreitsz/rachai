@@ -49,8 +49,9 @@
     </dl>
     @if (person.extraCents) {
       <p class="soft">
-        {{ person.extraCents === 1 ? 'Um centavo' : person.extraCents + ' centavos' }} deste total vem de
-        divisão que não deu certa. A sobra vai para quem tem menos sobras até ali.
+        {{ person.extraCents === 1 ? '1 centavo' : person.extraCents + ' centavos' }} deste total é sobra de
+        divisão que não fecha certo. A sobra vai para a parte mais perto do centavo cheio e, no empate, para
+        quem pegou menos sobras até ali.
       </p>
     }
 

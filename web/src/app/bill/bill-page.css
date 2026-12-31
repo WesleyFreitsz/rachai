@@ -7,18 +7,20 @@
   flex-basis: 100%;
 }
 
-app-comanda {
+app-comanda,
+.waiting {
   z-index: 1;
   grid-area: 2 / 1;
-  margin: -14px var(--gutter) 190px;
+  justify-self: center;
+  width: calc(100% - 2 * var(--gutter));
+  max-width: 40rem;
+  margin: -14px 0 190px;
 }
 
 .waiting {
   display: grid;
-  grid-area: 2 / 1;
   gap: 14px;
   justify-items: start;
-  margin: -14px var(--gutter) 60px;
 }
 
 .waiting h1 {
@@ -82,6 +84,7 @@ app-comanda {
   app-comanda,
   .waiting {
     grid-area: 1 / 2;
+    width: 440px;
     margin: 24px 24px 48px 0;
   }
 
