@@ -95,11 +95,7 @@ function buildCoaster(design: number, ready: () => void): Group {
   return whole;
 }
 
-export function createTableScene(
-  canvas: HTMLCanvasElement,
-  context: WebGL2RenderingContext,
-  still: boolean,
-) {
+export function createTableScene(canvas: HTMLCanvasElement, context: WebGL2RenderingContext, still: boolean) {
   const renderer = new WebGLRenderer({ canvas, context });
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
@@ -346,7 +342,9 @@ export function createTableScene(
       things.forEach((thing, index) =>
         place(thing.id, thing, coasters.length + index, () => buildThing(thing.kind)),
       );
-      notes.forEach((slip, index) => place(slip.id, slip, settling ? (NOTES_LAND - 0.35) / STAGGER + index * 2 : index, note));
+      notes.forEach((slip, index) =>
+        place(slip.id, slip, settling ? (NOTES_LAND - 0.35) / STAGGER + index * 2 : index, note),
+      );
       if (settling && !still) {
         for (const [index, { from, to }] of notes.entries()) {
           for (let count = 0; count < COINS_PER_NOTE; count++) {
@@ -359,7 +357,10 @@ export function createTableScene(
       }
 
       const wanted = new Map(
-        links.map((link) => [`${link.id}:${[link.from.x, link.from.z, link.to.x, link.to.z].map((n) => n.toFixed(2))}`, link]),
+        links.map((link) => [
+          `${link.id}:${[link.from.x, link.from.z, link.to.x, link.to.z].map((n) => n.toFixed(2))}`,
+          link,
+        ]),
       );
       for (const [id, { mesh }] of threads) {
         if (wanted.has(id)) continue;

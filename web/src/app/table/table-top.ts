@@ -164,9 +164,7 @@ export class TableTop {
     );
     const shown =
       pointed && this.people().some(({ id }) => id === pointed)
-        ? things.flatMap((thing) =>
-            thing.people.includes(pointed) ? [{ ...thing, people: [pointed] }] : [],
-          )
+        ? things.flatMap((thing) => (thing.people.includes(pointed) ? [{ ...thing, people: [pointed] }] : []))
         : [things.find(({ id }) => id === pointed) ?? things.findLast(({ people }) => people.length > 0)];
     return [
       ...shown.flatMap((thing) =>
@@ -294,7 +292,10 @@ export class TableTop {
   }
 
   private async build(context: WebGL2RenderingContext): Promise<void> {
-    const [{ createTableScene }] = await Promise.all([import('./scene'), document.fonts.load("92px 'Chicle'")]);
+    const [{ createTableScene }] = await Promise.all([
+      import('./scene'),
+      document.fonts.load("92px 'Chicle'"),
+    ]);
     const closed = this.closed.signal;
     if (closed.aborted) return;
     const canvas = this.canvas().nativeElement;

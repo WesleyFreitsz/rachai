@@ -29,8 +29,7 @@ const motifs: ((ink: Inks) => string)[] = [
         angle,
         `<path d="M100 100q-34-32 0-70q34 38 0 70" fill="${strong}"/><path d="M100 100q-15-24 0-50q15 26 0 50" fill="${soft}"/>`,
       ),
-    ) +
-    around(4, (angle) => spin(angle + 45, `<path d="M100 100q-13-28 0-62q13 34 0 62" fill="${spark}"/>`)),
+    ) + around(4, (angle) => spin(angle + 45, `<path d="M100 100q-13-28 0-62q13 34 0 62" fill="${spark}"/>`)),
   ({ strong, soft }) =>
     [52, 82, 112, 142]
       .map(
@@ -63,7 +62,10 @@ const motifs: ((ink: Inks) => string)[] = [
   ({ strong, soft, spark, paper }) =>
     `<circle cx="100" cy="100" r="68" fill="${strong}"/><circle cx="100" cy="100" r="50" fill="${paper}"/>` +
     around(6, (angle) =>
-      spin(angle, `<circle cx="100" cy="41" r="10" fill="${spark}"/><circle cx="100" cy="41" r="4" fill="${strong}"/>`),
+      spin(
+        angle,
+        `<circle cx="100" cy="41" r="10" fill="${spark}"/><circle cx="100" cy="41" r="4" fill="${strong}"/>`,
+      ),
     ) +
     `<path d="M66 100h68M100 66v68" stroke="${soft}" stroke-width="5"/>`,
   ({ strong, soft, spark }) =>
@@ -84,5 +86,4 @@ export function coasterSvg(design: number): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 200 200"><circle cx="100" cy="100" r="99" fill="${ink.paper}"/><circle cx="100" cy="100" r="94" fill="none" stroke="${ink.strong}" stroke-width="3"/>${dots}<circle cx="100" cy="100" r="82" fill="none" stroke="${ink.strong}" stroke-width="2"/>${motifs[design % motifs.length](ink)}</svg>`;
 }
 
-export const coasterUrl = (design: number) =>
-  `data:image/svg+xml,${encodeURIComponent(coasterSvg(design))}`;
+export const coasterUrl = (design: number) => `data:image/svg+xml,${encodeURIComponent(coasterSvg(design))}`;

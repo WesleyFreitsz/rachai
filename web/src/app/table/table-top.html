@@ -6,7 +6,11 @@
   }
 </svg>
 
-<ul class="coasters" [attr.aria-label]="interactive() ? 'Quem está na mesa' : null" [attr.aria-hidden]="!interactive() || null">
+<ul
+  class="coasters"
+  [attr.aria-label]="interactive() ? 'Quem está na mesa' : null"
+  [attr.aria-hidden]="!interactive() || null"
+>
   @for (person of coasters(); track person.id) {
     <li
       class="seat"
@@ -33,14 +37,20 @@
           </span>
         </button>
       } @else if (person.name) {
-        <span class="strip"><span class="name">{{ person.name }}</span></span>
+        <span class="strip"
+          ><span class="name">{{ person.name }}</span></span
+        >
       }
     </li>
   }
 </ul>
 
 @if (pieces().length) {
-  <ul class="things" [attr.aria-label]="interactive() ? 'Itens na mesa' : null" [attr.aria-hidden]="!interactive() || null">
+  <ul
+    class="things"
+    [attr.aria-label]="interactive() ? 'Itens na mesa' : null"
+    [attr.aria-hidden]="!interactive() || null"
+  >
     @for (piece of pieces(); track piece.id) {
       <li
         class="piece"

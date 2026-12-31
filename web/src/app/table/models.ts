@@ -150,8 +150,25 @@ function beer(): Group {
     clearcoat: 0.6,
   });
   return group(
-    solid(turned([[0, 0.06], [0.225, 0.06], [0.305, 0.74], [0, 0.74]]), drink),
-    solid(turned([[0, 0.73], [0.305, 0.73], [0.322, 0.9], [0.25, 0.945], [0, 0.96]]), matte('#fff6e0', 0.9)),
+    solid(
+      turned([
+        [0, 0.06],
+        [0.225, 0.06],
+        [0.305, 0.74],
+        [0, 0.74],
+      ]),
+      drink,
+    ),
+    solid(
+      turned([
+        [0, 0.73],
+        [0.305, 0.73],
+        [0.322, 0.9],
+        [0.25, 0.945],
+        [0, 0.96],
+      ]),
+      matte('#fff6e0', 0.9),
+    ),
     solid(tumbler(0.345, 0.26, 0.95, 6), clearGlass),
   );
 }
@@ -159,16 +176,19 @@ function beer(): Group {
 function plate(radius: number): Mesh[] {
   return [
     solid(
-      turned([
-        [0, 0.05],
-        [radius * 0.68, 0.05],
-        [radius * 0.82, 0.1],
-        [radius, 0.17],
-        [radius, 0.145],
-        [radius * 0.8, 0.06],
-        [radius * 0.66, 0],
-        [0, 0],
-      ], 72),
+      turned(
+        [
+          [0, 0.05],
+          [radius * 0.68, 0.05],
+          [radius * 0.82, 0.1],
+          [radius, 0.17],
+          [radius, 0.145],
+          [radius * 0.8, 0.06],
+          [radius * 0.66, 0],
+          [0, 0],
+        ],
+        72,
+      ),
       enamel,
     ),
     solid(new TorusGeometry(radius, 0.022, 10, 72), blueRim, [0, 0.16, 0], [Math.PI / 2, 0, 0]),
@@ -191,7 +211,21 @@ function fries(): Group {
   return group(
     ...plate(0.8),
     ...sticks,
-    solid(turned([[0, 0], [0.13, 0], [0.17, 0.15], [0.15, 0.15], [0.12, 0.05], [0, 0.05]], 32), enamel, [0.5, 0.1, 0.28]),
+    solid(
+      turned(
+        [
+          [0, 0],
+          [0.13, 0],
+          [0.17, 0.15],
+          [0.15, 0.15],
+          [0.12, 0.05],
+          [0, 0.05],
+        ],
+        32,
+      ),
+      enamel,
+      [0.5, 0.1, 0.28],
+    ),
     solid(new CylinderGeometry(0.148, 0.14, 0.03, 32), glazed('#b3261b'), [0.5, 0.215, 0.28]),
   );
 }
@@ -262,21 +296,29 @@ function caipirinha(): Group {
   });
   const cubes = Array.from({ length: 5 }, (_, index) =>
     solid(
-        new RoundedBoxGeometry(0.19, 0.19, 0.19, 2, 0.035),
-        ice,
-        [Math.cos(index * 1.3) * 0.15, 0.36 + index * 0.07, Math.sin(index * 1.3) * 0.15],
-        [next() * 3, next() * 3, 0],
-      ),
+      new RoundedBoxGeometry(0.19, 0.19, 0.19, 2, 0.035),
+      ice,
+      [Math.cos(index * 1.3) * 0.15, 0.36 + index * 0.07, Math.sin(index * 1.3) * 0.15],
+      [next() * 3, next() * 3, 0],
+    ),
   );
   const wedges = [0, 1, 2, 3].flatMap((index) =>
-    limeWedge([Math.cos(index * 1.7 + 0.4) * 0.17, 0.08 + index * 0.13, Math.sin(index * 1.7 + 0.4) * 0.17], 0.13),
+    limeWedge(
+      [Math.cos(index * 1.7 + 0.4) * 0.17, 0.08 + index * 0.13, Math.sin(index * 1.7 + 0.4) * 0.17],
+      0.13,
+    ),
   );
   const flesh = matte('#eef3cd');
   const wheel = [
     solid(new CylinderGeometry(0.2, 0.2, 0.045, 32), lime),
     solid(new CylinderGeometry(0.172, 0.172, 0.05, 32), limeFlesh),
     ...[0, 1, 2].map((spoke) =>
-      solid(new RoundedBoxGeometry(0.33, 0.054, 0.012, 1, 0.004), flesh, [0, 0, 0], [0, (spoke * Math.PI) / 3, 0]),
+      solid(
+        new RoundedBoxGeometry(0.33, 0.054, 0.012, 1, 0.004),
+        flesh,
+        [0, 0, 0],
+        [0, (spoke * Math.PI) / 3, 0],
+      ),
     ),
   ];
   const garnish = group(...wheel);
@@ -285,8 +327,21 @@ function caipirinha(): Group {
   const glass = group(
     ...wedges,
     ...cubes,
-    solid(turned([[0, 0.05], [0.29, 0.05], [0.345, 0.62], [0, 0.62]]), drink),
-    solid(new CylinderGeometry(0.022, 0.022, 1.15, 12), glazed('#c93a22'), [-0.13, 0.66, -0.04], [0.12, 0, 0.3]),
+    solid(
+      turned([
+        [0, 0.05],
+        [0.29, 0.05],
+        [0.345, 0.62],
+        [0, 0.62],
+      ]),
+      drink,
+    ),
+    solid(
+      new CylinderGeometry(0.022, 0.022, 1.15, 12),
+      glazed('#c93a22'),
+      [-0.13, 0.66, -0.04],
+      [0.12, 0, 0.3],
+    ),
     solid(tumbler(0.385, 0.33, 0.76, 9), clearGlass),
   );
   glass.add(garnish);
@@ -308,7 +363,10 @@ export function note(): Group {
 }
 
 export function coin(): Mesh {
-  return solid(new CylinderGeometry(0.125, 0.125, 0.028, 28), new MeshStandardMaterial({ color: '#e2ad4a', roughness: 0.38, metalness: 0.45 }));
+  return solid(
+    new CylinderGeometry(0.125, 0.125, 0.028, 28),
+    new MeshStandardMaterial({ color: '#e2ad4a', roughness: 0.38, metalness: 0.45 }),
+  );
 }
 
 export function sideTable(): Group {
@@ -330,7 +388,20 @@ export function sideTable(): Group {
   );
   picks.position.set(0.86, 0, 0.12);
   const sauce = group(
-    solid(turned([[0, 0], [0.13, 0], [0.14, 0.04], [0.14, 0.4], [0.05, 0.56], [0.05, 0.66]], 32), glazed('#b3261b')),
+    solid(
+      turned(
+        [
+          [0, 0],
+          [0.13, 0],
+          [0.14, 0.04],
+          [0.14, 0.4],
+          [0.05, 0.56],
+          [0.05, 0.66],
+        ],
+        32,
+      ),
+      glazed('#b3261b'),
+    ),
     solid(new CylinderGeometry(0.06, 0.06, 0.12, 20), glazed('#2c8a4f'), [0, 0.7, 0]),
   );
   sauce.position.set(-0.8, 0, 0.1);
@@ -340,12 +411,44 @@ export function sideTable(): Group {
 }
 
 export function lampShade(): Group {
-  const shade = new MeshPhysicalMaterial({ color: '#1f5a3c', roughness: 0.3, clearcoat: 1, side: DoubleSide });
+  const shade = new MeshPhysicalMaterial({
+    color: '#1f5a3c',
+    roughness: 0.3,
+    clearcoat: 1,
+    side: DoubleSide,
+  });
   const glow = new MeshStandardMaterial({ color: '#fff3d8', emissive: '#ffcf87', emissiveIntensity: 1.5 });
   const lamp = group(
-    solid(turned([[0.82, 0], [0.8, 0.03], [0.4, 0.36], [0.17, 0.46], [0.15, 0.64], [0, 0.66]], 64), shade),
-    solid(turned([[0.77, 0.02], [0.38, 0.33], [0.05, 0.42]], 64), glow),
-    solid(new SphereGeometry(0.19, 28, 20), new MeshStandardMaterial({ color: '#ffffff', emissive: '#ffe2ae', emissiveIntensity: 4 }), [0, 0.06, 0]),
+    solid(
+      turned(
+        [
+          [0.82, 0],
+          [0.8, 0.03],
+          [0.4, 0.36],
+          [0.17, 0.46],
+          [0.15, 0.64],
+          [0, 0.66],
+        ],
+        64,
+      ),
+      shade,
+    ),
+    solid(
+      turned(
+        [
+          [0.77, 0.02],
+          [0.38, 0.33],
+          [0.05, 0.42],
+        ],
+        64,
+      ),
+      glow,
+    ),
+    solid(
+      new SphereGeometry(0.19, 28, 20),
+      new MeshStandardMaterial({ color: '#ffffff', emissive: '#ffe2ae', emissiveIntensity: 4 }),
+      [0, 0.06, 0],
+    ),
     solid(new CylinderGeometry(0.018, 0.018, 6, 8), matte('#15110d'), [0, 3.6, 0]),
   );
   lamp.traverse((part) => (part.castShadow = false));
