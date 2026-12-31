@@ -50,7 +50,8 @@ interface Runner extends Tie {
 
 const LAMP_LIGHT = '#ffc47c';
 const TABLE_WIDTH = 26;
-const TABLE_DEPTH = 10;
+const TABLE_DEPTH = 16;
+const WOOD_DEPTH = 10;
 const HOVER_LIFT = 0.16;
 const DRAG_LIFT = 0.62;
 const DROP_HEIGHT = 2.6;
@@ -121,6 +122,8 @@ export function createTableScene(canvas: HTMLCanvasElement, context: WebGL2Rende
   };
 
   const woodMap = own(wornWood());
+  woodMap.repeat.y = TABLE_DEPTH / WOOD_DEPTH;
+  woodMap.offset.y = 1 - woodMap.repeat.y;
   const top = new MeshStandardMaterial({ map: woodMap, bumpMap: woodMap, bumpScale: 1.6, roughness: 0.5 });
   const surface = solid(new PlaneGeometry(TABLE_WIDTH, TABLE_DEPTH).rotateX(-Math.PI / 2), top);
   const lip = solid(

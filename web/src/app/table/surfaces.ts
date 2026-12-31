@@ -91,6 +91,7 @@ export function wornWood(): CanvasTexture {
     }
   });
   texture.wrapS = MirroredRepeatWrapping;
+  texture.wrapT = RepeatWrapping;
   texture.repeat.set(1.7, 1);
   return texture;
 }
