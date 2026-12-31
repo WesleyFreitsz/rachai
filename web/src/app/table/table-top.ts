@@ -17,6 +17,7 @@ import { coasterUrl } from './coaster-art';
 import {
   COASTER_RADIUS,
   frameTable,
+  labelRooms,
   nearestSeat,
   PITCH,
   type Placed,
@@ -61,6 +62,10 @@ interface Drag {
 }
 
 const DRAG_THRESHOLD = 6;
+const NAME_LABEL_HEIGHT = 26;
+const FULL_LABEL_HEIGHT = 46;
+const DETAIL_LABEL_WIDTH = 132;
+const DETAIL_COASTER_SIZE = 74;
 const SQUASH = Math.sin(PITCH);
 
 const shapes: Record<ItemKind, { width: number; height: number; middle: number; picture: number }> = {
@@ -104,12 +109,22 @@ export class TableTop {
   protected readonly coasters = computed(() => {
     const view = this.view();
     if (!view) return [];
-    return this.people().map((person, index) => {
-      const spot = this.seats()[index];
+    const seats = this.seats().map((spot) => {
       const { x, y, unit } = project(view, spot);
-      const size = COASTER_RADIUS * 2 * spot.scale * unit;
-      return { ...person, spot, x, y, size, art: coasterUrl(person.design) };
+      return { spot, x, y, size: COASTER_RADIUS * 2 * spot.scale * unit };
     });
+    const rooms = labelRooms(view, seats, FULL_LABEL_HEIGHT);
+    const detailed = seats.every(
+      ({ size }, seat) => size >= DETAIL_COASTER_SIZE && rooms[seat] >= DETAIL_LABEL_WIDTH,
+    );
+    const widths = detailed ? rooms : labelRooms(view, seats, NAME_LABEL_HEIGHT);
+    return this.people().map((person, seat) => ({
+      ...person,
+      ...seats[seat],
+      detailed,
+      labelWidth: widths[seat],
+      art: coasterUrl(person.design),
+    }));
   });
 
   private readonly placedThings = computed(() => {

@@ -1,8 +1,17 @@
-import { frameTable, nearestSeat, project, seatSpots, thingSpots, unproject } from './layout';
+import {
+  COASTER_RADIUS,
+  frameTable,
+  labelRooms,
+  nearestSeat,
+  project,
+  seatSpots,
+  thingSpots,
+  unproject,
+} from './layout';
 
 const views = [
   { name: 'computador', width: 1440, height: 900, stage: { left: 24, top: 118, width: 944, height: 670 } },
-  { name: 'celular', width: 360, height: 460, stage: { left: 8, top: 88, width: 344, height: 348 } },
+  { name: 'celular', width: 360, height: 432, stage: { left: 8, top: 88, width: 344, height: 320 } },
 ];
 
 describe.each(views)('mesa no $name', ({ width, height, stage }) => {
@@ -33,6 +42,29 @@ describe.each(views)('mesa no $name', ({ width, height, stage }) => {
       expect(nearestSeat(seat, seats)).toBe(index);
     }
   });
+
+  it.each([2, 5, 8, 10])(
+    'com %i pessoas cabe nome de dez letras sem sair da tela nem cobrir o do lado',
+    (count) => {
+      const tenLetters = 72;
+      const labelHeight = 26;
+      const seats = seatSpots(view, count).map((seat) => {
+        const { x, y, unit } = project(view, seat);
+        return { x, y, size: COASTER_RADIUS * 2 * seat.scale * unit };
+      });
+      const rooms = labelRooms(view, seats, labelHeight);
+      for (const [index, { x, y }] of seats.entries()) {
+        const half = rooms[index] / 2;
+        expect(rooms[index]).toBeGreaterThanOrEqual(tenLetters);
+        expect(x - half).toBeGreaterThanOrEqual(stage.left - 0.001);
+        expect(x + half).toBeLessThanOrEqual(stage.left + stage.width + 0.001);
+        for (const [other, seat] of seats.entries()) {
+          if (other <= index || Math.abs(seat.y - y) >= labelHeight) continue;
+          expect(Math.abs(seat.x - x)).toBeGreaterThan(half + rooms[other] / 2);
+        }
+      }
+    },
+  );
 
   it('nenhum item nasce em cima de uma bolacha', () => {
     const seats = seatSpots(view, 5);

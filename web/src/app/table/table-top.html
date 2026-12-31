@@ -31,15 +31,17 @@
           (focus)="point(person.id)"
           (blur)="point(null)"
         >
-          <span class="strip">
+          <span class="strip" [class.compact]="!person.detailed" [style.max-width.px]="person.labelWidth">
             <span class="name">{{ person.name }}</span>
-            <span class="detail">{{ person.detail }}</span>
+            @if (person.detailed) {
+              <span class="detail">{{ person.detail }}</span>
+            }
           </span>
         </button>
       } @else if (person.name) {
-        <span class="strip"
-          ><span class="name">{{ person.name }}</span></span
-        >
+        <span class="strip" [class.compact]="!person.detailed" [style.max-width.px]="person.labelWidth">
+          <span class="name">{{ person.name }}</span>
+        </span>
       }
     </li>
   }

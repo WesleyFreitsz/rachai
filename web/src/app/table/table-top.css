@@ -55,10 +55,6 @@ ul {
   translate: -50% -50%;
 }
 
-.seat {
-  container-type: inline-size;
-}
-
 .coaster,
 .thing,
 .note {
@@ -94,8 +90,7 @@ ul {
   position: absolute;
   top: 52%;
   left: 50%;
-  display: grid;
-  max-width: 132cqw;
+  width: max-content;
   padding: 3px 9px 4px;
   border-radius: 2px;
   background: linear-gradient(178deg, #f6ebcf, #e3cf9f);
@@ -110,6 +105,16 @@ ul {
   transition: translate 160ms var(--ease);
 }
 
+.strip.compact {
+  padding-inline: 4px;
+  font-size: 0.875rem;
+}
+
+.name,
+.detail {
+  display: block;
+}
+
 .name {
   overflow: hidden;
   font-weight: 700;
@@ -119,22 +124,10 @@ ul {
 
 .detail {
   color: var(--ink-soft);
-  white-space: nowrap;
 }
 
 .coaster:hover .strip {
   translate: -50% -2px;
-}
-
-@container (max-width: 4.6rem) {
-  .strip {
-    padding-inline: 5px;
-    font-size: 0.875rem;
-  }
-
-  .detail {
-    display: none;
-  }
 }
 
 .picture {
@@ -246,7 +239,8 @@ ul {
     background-image: url('/mesa.webp');
   }
 
-  .strip {
+  .strip,
+  .strip.compact {
     font-size: 1rem;
   }
 }

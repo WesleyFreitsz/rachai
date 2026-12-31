@@ -21,6 +21,8 @@ export interface Stage {
 }
 
 export interface View {
+  left: number;
+  right: number;
   width: number;
   height: number;
   distance: number;
@@ -44,6 +46,7 @@ const RING_AREA = 8;
 const RING_MARGIN = 0.72;
 const COASTER_GAP = 1.42;
 const THING_ROOM = 1.3;
+const LABEL_GAP = 2;
 
 const REACH = Math.tan((FIELD_OF_VIEW * Math.PI) / 360);
 const [SIN, COS] = [Math.sin(PITCH), Math.cos(PITCH)];
@@ -52,7 +55,18 @@ const clamp = (value: number, low: number, high: number) => Math.min(high, Math.
 export function frameTable(width: number, height: number, stage: Stage): View {
   const halfWidth = clamp(Math.sqrt((RING_AREA * stage.width) / stage.height), 2.1, 4.2);
   const halfDepth = RING_AREA / halfWidth;
-  const view: View = { width, height, distance: 0, shiftX: 0, shiftY: 0, halfWidth, halfDepth };
+  const [left, right] = [stage.left, stage.left + stage.width];
+  const view: View = {
+    left,
+    right,
+    width,
+    height,
+    distance: 0,
+    shiftX: 0,
+    shiftY: 0,
+    halfWidth,
+    halfDepth,
+  };
   const [edgeX, edgeZ] = [halfWidth + RING_MARGIN, halfDepth + RING_MARGIN];
   let [near, far] = [4, 60];
   for (let step = 0; step < 24; step++) {
@@ -109,6 +123,19 @@ export function seatSpots(view: View, count: number): Placed[] {
   return Array.from({ length: count }, (_, seat) => {
     const step = lengths.findIndex((length) => length >= (seat / count) * around);
     return { ...points[step], scale, turn: Math.sin(seat * 2.4) * 0.12 };
+  });
+}
+
+export function labelRooms(
+  view: View,
+  seats: { x: number; y: number; size: number }[],
+  labelHeight: number,
+): number[] {
+  return seats.map(({ x, y, size }, seat) => {
+    const beside = seats
+      .filter((other, index) => index !== seat && Math.abs(other.y - y) < labelHeight)
+      .map((other) => Math.abs(other.x - x) - LABEL_GAP);
+    return Math.max(size, Math.min(2 * (x - view.left), 2 * (view.right - x), ...beside));
   });
 }
 
