@@ -10,7 +10,6 @@ import type { PixCharge } from './bills/payments.service.js';
 process.env.DATABASE_URL = 'pglite:memory://';
 const { createApp } = await import('./app.js');
 const { BillsService } = await import('./bills/bills.service.js');
-const { BillStore } = await import('./bills/bill-store.js');
 const { HttpErrorFilter } = await import('./common/http-error.filter.js');
 const { hashSecret } = await import('./common/secret.js');
 const { DATABASE } = await import('./db/database.js');
@@ -234,28 +233,24 @@ test('só quem paga ou recebe marca como pago, e isso trava a reabertura', async
   assert.ok(caioId);
 });
 
-test('quem está com a mesa aberta recebe o lançamento dos outros na hora', async () => {
+test('a revisão só anda quando esta mesa muda, e é por ela que os outros aparelhos se atualizam', async () => {
   const { secret } = await open('Ana', 'Beto');
   const other = await open('Zé');
-  const abort = new AbortController();
-  const stream = await fetch(address(`/${secret}/events`), { signal: abort.signal });
-  assert.match(stream.headers.get('content-type') ?? '', /event-stream/);
-  const reader = stream.body!.pipeThrough(new TextDecoderStream()).getReader();
-  let received = '';
-  const until = async (text: string) => {
-    while (!received.includes(text)) received += (await reader.read()).value ?? '';
-  };
-  await until('Mesa de teste');
+  const revision = async () =>
+    (await json<{ revision: number }>(call('GET', `/${secret}/revision`))).revision;
+  const before = await revision();
   await json(call('POST', `/${other.secret}/items`, item({ name: 'De outra mesa' })), 201);
-  await json(call('POST', `/${secret}/items`, item({ name: 'Torresmo' })), 201);
-  await until('Torresmo');
-  assert.ok(!received.includes('De outra mesa'));
-  abort.abort();
-  await refused(call('GET', '/nao-existe/events'), 404, /não existe/);
+  await refused(call('POST', `/${secret}/people`, { name: 'Ana' }), 409, /este nome/);
+  assert.equal(await revision(), before);
+  const changed = await json(call('POST', `/${secret}/items`, item({ name: 'Torresmo' })), 201);
+  assert.equal(await revision(), changed.revision);
+  assert.ok(changed.revision > before);
+  await refused(call('GET', '/nao-existe/revision'), 404, /não existe/);
 });
 
-test('mesa vencida some da leitura e é apagada com tudo dentro', async () => {
+test('mesa vencida some da leitura e é apagada com tudo dentro, sem levar as outras', async () => {
   const { secret, personId } = await open('Ana');
+  const alive = await open('Beto');
   const db = app.get(DATABASE);
   await db
     .update(bills)
@@ -263,8 +258,10 @@ test('mesa vencida some da leitura e é apagada com tudo dentro', async () => {
     .where(eq(bills.secretHash, hashSecret(secret)));
   await refused(call('GET', `/${secret}`), 404, /apagada/);
   await refused(call('POST', `/${secret}/items`, item()), 404, /apagada/);
-  await app.get(BillStore).deleteExpired();
-  assert.deepEqual(await db.select().from(people).where(eq(people.id, personId)), []);
+  const seatOf = (id: string) => db.select().from(people).where(eq(people.id, id));
+  assert.equal((await call('GET', '/cleanup')).status, 200);
+  assert.deepEqual(await seatOf(personId), []);
+  assert.equal((await seatOf(alive.personId)).length, 1);
 });
 
 test('a mesa de exemplo fecha em poucas transferências depois dos dois passos que faltam', async () => {

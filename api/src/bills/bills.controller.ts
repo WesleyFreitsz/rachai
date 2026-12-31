@@ -9,10 +9,7 @@ import {
   Post,
   Put,
   Query,
-  Sse,
 } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
-import type { Observable } from 'rxjs';
 import { BillStore, type BillView } from './bill-store.js';
 import {
   type Fees,
@@ -41,7 +38,6 @@ import { PaymentsService, type PixCharge } from './payments.service.js';
 import { PeopleService } from './people.service.js';
 
 const SEAT = 'x-seat';
-const OPENING_LIMIT = { default: { limit: 20, ttl: 60 * 60 * 1000 } };
 
 @Controller('bills')
 export class BillsController {
@@ -54,15 +50,18 @@ export class BillsController {
   ) {}
 
   @Post()
-  @Throttle(OPENING_LIMIT)
   open(@Body({ schema: openBillSchema }) input: OpenBill): Promise<OpenedBill> {
     return this.bills.open(input);
   }
 
   @Post('example')
-  @Throttle(OPENING_LIMIT)
   openExample(): Promise<OpenedBill> {
     return this.bills.openExample();
+  }
+
+  @Get('cleanup')
+  deleteExpired(): Promise<void> {
+    return this.store.deleteExpired();
   }
 
   @Get(':secret')
@@ -70,9 +69,9 @@ export class BillsController {
     return this.store.view(secret);
   }
 
-  @Sse(':secret/events')
-  watch(@Param('secret') secret: string): Promise<Observable<{ type?: string; data: BillView | string }>> {
-    return this.store.watch(secret);
+  @Get(':secret/revision')
+  revision(@Param('secret') secret: string): Promise<{ revision: number }> {
+    return this.store.revision(secret);
   }
 
   @Patch(':secret/fees')

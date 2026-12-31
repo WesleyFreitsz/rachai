@@ -1,13 +1,10 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, eq, gt, lte, sql } from 'drizzle-orm';
-import { defer, filter, interval, map, merge, type Observable, Subject } from 'rxjs';
 import { hashSecret } from '../common/secret.js';
 import { type Database, InjectDatabase } from '../db/database.js';
 import { bills, items, payments, people, shares, transfers } from '../db/schema.js';
 import type { ItemKind } from './bills.schemas.js';
 import { type ItemSummary, type PersonSummary, type SplitMode, summarize, type Totals } from './summary.js';
-
-const HEARTBEAT_MS = 25_000;
 
 export type BillRow = typeof bills.$inferSelect;
 
@@ -65,8 +62,6 @@ const matches = (secret: string) =>
 
 @Injectable()
 export class BillStore {
-  private readonly changes = new Subject<{ billId: string; view: BillView }>();
-
   constructor(@InjectDatabase() private readonly db: Database) {}
 
   async find(secret: string): Promise<BillRow> {
@@ -79,24 +74,17 @@ export class BillStore {
     return this.read(this.db, await this.find(secret));
   }
 
-  async watch(secret: string): Promise<Observable<{ type?: string; data: BillView | string }>> {
-    const { id } = await this.find(secret);
-    return merge(
-      this.changes.pipe(
-        filter(({ billId }) => billId === id),
-        map(({ view }) => ({ data: view })),
-      ),
-      defer(() => this.view(secret)).pipe(map((view) => ({ data: view }))),
-      interval(HEARTBEAT_MS).pipe(map(() => ({ type: 'ping', data: 'ping' }))),
-    );
+  async revision(secret: string): Promise<{ revision: number }> {
+    const { revision } = await this.find(secret);
+    return { revision };
   }
 
-  async change(
+  change(
     secret: string,
     phase: 'open' | 'closed' | 'any',
     work: (tx: Database, bill: BillRow) => Promise<void>,
   ): Promise<BillView> {
-    const change = await this.db.transaction(async (tx) => {
+    return this.db.transaction(async (tx) => {
       const [bill] = await tx
         .update(bills)
         .set({ revision: sql`${bills.revision} + 1` })
@@ -108,10 +96,8 @@ export class BillStore {
       }
       if (phase === 'closed' && !bill.closedAt) throw new ConflictException('A conta ainda está aberta.');
       await work(tx, bill);
-      return { billId: bill.id, view: await this.read(tx, bill) };
+      return this.read(tx, bill);
     });
-    this.changes.next(change);
-    return change.view;
   }
 
   async deleteExpired(): Promise<void> {

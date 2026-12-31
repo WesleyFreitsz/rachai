@@ -1,12 +1,30 @@
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { computed, inject, Injectable, linkedSignal, type OnDestroy, signal } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { EMPTY, filter, finalize, Observable, retry, Subject, switchMap, takeUntil, timer } from 'rxjs';
+import {
+  catchError,
+  EMPTY,
+  exhaustMap,
+  filter,
+  finalize,
+  fromEvent,
+  interval,
+  merge,
+  type Observable,
+  Subject,
+  switchMap,
+  takeUntil,
+  tap,
+  timeout,
+} from 'rxjs';
 import { errorMessage } from './error-message';
 import type { Bill, ItemInput, PixKeyType } from './models';
 import { keepSeat, readSeat, type Seat } from './seats';
 
-const RECONNECT_MS = 4000;
+const CHECK_MS = 3000;
+const CHECK_LIMIT_MS = 10_000;
+
+const isMissing = (error: unknown) => error instanceof HttpErrorResponse && error.status === 404;
 
 type Method = 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -24,16 +42,15 @@ export class BillStore implements OnDestroy {
     const [loaded, latest] = [this.loaded.hasValue() ? this.loaded.value() : null, this.latest()];
     return loaded && loaded.revision > (latest?.revision ?? -1) ? loaded : latest;
   });
-  readonly gone = computed(() => {
-    const error = this.loaded.error();
-    return error instanceof HttpErrorResponse && error.status === 404;
-  });
+  readonly gone = computed(() => this.expired() || isMissing(this.loaded.error()));
   readonly me = computed(
     () => this.bill()?.people.find(({ id, seated }) => seated && id === this.seat()?.personId) ?? null,
   );
 
   private readonly http = inject(HttpClient);
   private readonly destroy$ = new Subject<void>();
+  private readonly refused$ = new Subject<void>();
+  private readonly expired = linkedSignal({ source: this.secret, computation: () => false });
   private readonly latest = linkedSignal<string, Bill | null>({
     source: this.secret,
     computation: () => null,
@@ -44,7 +61,10 @@ export class BillStore implements OnDestroy {
       .pipe(
         filter((secret) => secret !== ''),
         switchMap(() =>
-          this.listen().pipe(retry({ delay: () => (this.gone() ? EMPTY : timer(RECONNECT_MS)) })),
+          merge(interval(CHECK_MS), fromEvent(document, 'visibilitychange'), this.refused$).pipe(
+            filter(() => !document.hidden && !this.gone()),
+            exhaustMap(() => this.check()),
+          ),
         ),
         takeUntil(this.destroy$),
       )
@@ -103,12 +123,11 @@ export class BillStore implements OnDestroy {
   }
 
   takeSeat(personId: string): void {
-    this.run(
-      this.http.post<{ token: string }>(this.address(`/people/${personId}/seat`), null),
-      ({ token }) => {
-        this.sit({ personId, token });
-      },
+    const request = this.http.post<{ token: string }>(this.address(`/people/${personId}/seat`), null).pipe(
+      tap(({ token }) => this.sit({ personId, token })),
+      switchMap(() => this.http.get<Bill>(this.address(''))),
     );
+    this.run(request, (bill) => this.accept(bill));
   }
 
   savePixKey(pix: { type: PixKeyType; key: string }, done: () => void): void {
@@ -163,7 +182,13 @@ export class BillStore implements OnDestroy {
         finalize(() => this.busy.set(false)),
         takeUntil(this.destroy$),
       )
-      .subscribe({ next: done, error: (error: unknown) => this.failure.set(errorMessage(error)) });
+      .subscribe({
+        next: done,
+        error: (error: unknown) => {
+          this.failure.set(errorMessage(error));
+          this.refused$.next();
+        },
+      });
   }
 
   private accept(bill: Bill): void {
@@ -175,17 +200,18 @@ export class BillStore implements OnDestroy {
     this.seat.set(seat);
   }
 
-  private listen(): Observable<Bill> {
-    return new Observable((subscriber) => {
-      const source = new EventSource(this.address('/events'));
-      source.onopen = () => this.online.set(true);
-      source.onerror = () => {
-        this.online.set(false);
-        if (source.readyState === EventSource.CLOSED)
-          subscriber.error(new Error('A mesa parou de responder.'));
-      };
-      source.onmessage = ({ data }: MessageEvent<string>) => subscriber.next(JSON.parse(data) as Bill);
-      return () => source.close();
-    });
+  private check(): Observable<Bill> {
+    return this.http.get<{ revision: number }>(this.address('/revision')).pipe(
+      tap(() => this.online.set(true)),
+      switchMap(({ revision }) =>
+        revision > (this.bill()?.revision ?? -1) ? this.http.get<Bill>(this.address('')) : EMPTY,
+      ),
+      timeout(CHECK_LIMIT_MS),
+      catchError((error: unknown) => {
+        if (isMissing(error)) this.expired.set(true);
+        else this.online.set(false);
+        return EMPTY;
+      }),
+    );
   }
 }

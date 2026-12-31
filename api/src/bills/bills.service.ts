@@ -1,10 +1,4 @@
-import {
-  ConflictException,
-  Injectable,
-  Logger,
-  type OnApplicationShutdown,
-  type OnModuleInit,
-} from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { createSecret, hashSecret } from '../common/secret.js';
 import { type Database, InjectDatabase } from '../db/database.js';
@@ -17,7 +11,6 @@ import { settle } from './settle.js';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LIFETIME_DAYS = 30;
 const EXAMPLE_LIFETIME_DAYS = 1;
-const CLEANUP_MS = 60 * 60 * 1000;
 
 export interface OpenedBill {
   secret: string;
@@ -26,25 +19,11 @@ export interface OpenedBill {
 }
 
 @Injectable()
-export class BillsService implements OnModuleInit, OnApplicationShutdown {
-  private readonly logger = new Logger(BillsService.name);
-  private cleanup?: NodeJS.Timeout;
-
+export class BillsService {
   constructor(
     @InjectDatabase() private readonly db: Database,
     private readonly store: BillStore,
   ) {}
-
-  async onModuleInit(): Promise<void> {
-    await this.store.deleteExpired();
-    this.cleanup = setInterval(() => {
-      this.store.deleteExpired().catch(() => this.logger.error('Não deu para apagar as mesas vencidas'));
-    }, CLEANUP_MS);
-  }
-
-  onApplicationShutdown(): void {
-    clearInterval(this.cleanup);
-  }
 
   open(input: OpenBill): Promise<OpenedBill> {
     return this.create(
@@ -123,11 +102,12 @@ export class BillsService implements OnModuleInit, OnApplicationShutdown {
     });
   }
 
-  private create(
+  private async create(
     bill: { name: string; coverCents?: number; example?: boolean },
     guests: Omit<typeof people.$inferInsert, 'billId' | 'seat'>[],
     fill: (tx: Database, billId: string, seats: string[]) => Promise<void>,
   ): Promise<OpenedBill> {
+    await this.store.deleteExpired();
     const [secret, token] = [createSecret(), createSecret()];
     const days = bill.example ? EXAMPLE_LIFETIME_DAYS : LIFETIME_DAYS;
     return this.db.transaction(async (tx) => {
