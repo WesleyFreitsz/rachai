@@ -1,0 +1,144 @@
+<app-sheet
+  [heading]="item() ? 'Mudar item' : 'Lançar item'"
+  [failure]="complaint() ?? store.failure()"
+  (closed)="closed.emit()"
+>
+  <form (submit)="save($event)">
+    <fieldset class="kinds">
+      <legend>O que chegou na mesa?</legend>
+      @for (option of kinds; track option.id) {
+        <label>
+          <input type="radio" name="kind" [checked]="kind() === option.id" (change)="kind.set(option.id)" />
+          <img [src]="'/itens/' + option.id + '.webp'" width="256" height="256" alt="" />
+          <span>{{ option.label }}</span>
+        </label>
+      }
+    </fieldset>
+
+    <label class="field">
+      <span>Nome na comanda</span>
+      <input
+        maxlength="40"
+        autocomplete="off"
+        [placeholder]="kinds[0].id === kind() ? 'Cerveja 600 ml' : 'Do jeito que veio na conta'"
+        [value]="name()"
+        (input)="name.set($any($event.target).value)"
+      />
+    </label>
+
+    <div class="amounts">
+      <label class="field">
+        <span>Preço de cada um</span>
+        <input
+          required
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="14,90"
+          [value]="price()"
+          (input)="price.set($any($event.target).value)"
+        />
+      </label>
+      <div class="field" role="group" aria-label="Quantidade">
+        <span>Quantidade</span>
+        <div class="stepper">
+          <button type="button" class="button quiet" aria-label="Menos um" (click)="changeQuantity(-1)">
+            −
+          </button>
+          <output aria-live="polite">{{ quantity() }}</output>
+          <button type="button" class="button quiet" aria-label="Mais um" (click)="changeQuantity(1)">
+            +
+          </button>
+        </div>
+      </div>
+    </div>
+
+    @if (quantity() > 1) {
+      <fieldset class="modes">
+        <legend>Como dividir?</legend>
+        <label>
+          <input type="radio" name="split" [checked]="split() === 'equal'" (change)="chooseSplit('equal')" />
+          <span>Igual entre quem marcar</span>
+        </label>
+        <label>
+          <input type="radio" name="split" [checked]="split() === 'units'" (change)="chooseSplit('units')" />
+          <span>Cada um paga as unidades que pegou</span>
+        </label>
+      </fieldset>
+    }
+
+    <fieldset class="who">
+      <legend>Quem consumiu?</legend>
+      @for (person of people(); track person.id) {
+        @if (mode() === 'equal') {
+          <label class="guest" [class.on]="person.units > 0">
+            <input
+              type="checkbox"
+              [checked]="person.units > 0"
+              (change)="setUnits(person.id, $any($event.target).checked ? 1 : 0)"
+            />
+            <img [src]="person.art" width="40" height="40" alt="" />
+            <span>{{ person.name }}</span>
+          </label>
+        } @else {
+          <div class="guest" role="group" [attr.aria-label]="person.name" [class.on]="person.units > 0">
+            <img [src]="person.art" width="40" height="40" alt="" />
+            <span>{{ person.name }}</span>
+            <div class="stepper">
+              <button
+                type="button"
+                class="button quiet"
+                [attr.aria-label]="'Tirar uma unidade de ' + person.name"
+                [disabled]="person.units === 0"
+                (click)="setUnits(person.id, person.units - 1)"
+              >
+                −
+              </button>
+              <output aria-live="polite">{{ person.units }}</output>
+              <button
+                type="button"
+                class="button quiet"
+                [attr.aria-label]="'Pôr uma unidade para ' + person.name"
+                [disabled]="left() <= 0"
+                (click)="setUnits(person.id, person.units + 1)"
+              >
+                +
+              </button>
+            </div>
+          </div>
+        }
+      }
+      @if (mode() === 'equal' && chosen() < people().length) {
+        <button type="button" class="button quiet" (click)="markEveryone()">Marcar todo mundo</button>
+      }
+    </fieldset>
+
+    <p class="explanation" aria-live="polite">{{ explanation() }}</p>
+
+    @if (rival(); as theirs) {
+      <div class="rival" role="alert">
+        <p>
+          Alguém mudou este item enquanto você editava. Agora está assim: {{ theirs.quantity }} ×
+          {{ theirs.name }} a {{ theirs.unitCents | cents }}, {{ theirs.who }}.
+        </p>
+        <button type="button" class="button quiet" (click)="fill(theirs)">Usar a versão nova</button>
+        <button type="button" class="button quiet" (click)="keepMine(theirs)">Manter a minha</button>
+      </div>
+    }
+
+    <div class="actions">
+      <button class="button" [disabled]="store.busy() || rival()">
+        {{ item() ? 'Salvar item' : 'Pôr na comanda' }}
+      </button>
+      @if (item(); as current) {
+        <button
+          type="button"
+          class="button danger"
+          [disabled]="store.busy() || rival()"
+          (click)="remove(current)"
+        >
+          Tirar da comanda
+        </button>
+      }
+    </div>
+  </form>
+</app-sheet>

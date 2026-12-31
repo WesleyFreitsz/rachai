@@ -1,0 +1,163 @@
+form {
+  display: grid;
+  gap: 22px;
+}
+
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 8px;
+}
+
+.kinds legend {
+  margin-bottom: 8px;
+}
+
+.kinds label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 8px 4px 6px;
+  border-radius: 6px;
+  background: rgb(255 253 244 / 55%);
+  box-shadow: inset 0 0 0 1px rgb(139 111 76 / 55%);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform 160ms var(--ease);
+}
+
+.kinds input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.kinds img {
+  width: 56px;
+  height: 56px;
+  transition: transform 220ms var(--ease);
+}
+
+.kinds label:has(:checked) {
+  background: var(--bottle);
+  box-shadow:
+    inset 0 2px 5px rgb(6 24 14 / 70%),
+    0 1px 0 #fffdf4;
+  color: var(--cream);
+}
+
+.kinds label:has(:checked) img {
+  transform: translateY(-3px) scale(1.1);
+}
+
+.kinds label:active {
+  transform: translateY(1px);
+}
+
+.kinds label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.amounts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+}
+
+.stepper {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.stepper .button {
+  width: 48px;
+  padding: 0;
+  font-size: 1.4rem;
+}
+
+.stepper output {
+  min-width: 2ch;
+  font-weight: 700;
+  font-size: 1.25rem;
+  text-align: center;
+}
+
+.modes {
+  display: grid;
+}
+
+.modes label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+}
+
+.who {
+  display: grid;
+  gap: 2px;
+}
+
+.who > .button {
+  justify-self: start;
+  margin-top: 10px;
+}
+
+.guest {
+  display: grid;
+  grid-template-columns: auto 40px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 56px;
+  border-bottom: 1px solid var(--rule);
+}
+
+div.guest {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+}
+
+.guest img {
+  border-radius: 50%;
+  box-shadow: 1px 2px 3px rgb(58 34 14 / 45%);
+  opacity: 0.55;
+  transition: opacity 160ms var(--ease);
+}
+
+.guest.on img {
+  opacity: 1;
+}
+
+.guest.on > span {
+  font-weight: 700;
+}
+
+.guest > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.explanation:empty {
+  display: none;
+}
+
+.explanation {
+  color: var(--ink-soft);
+}
+
+.rival {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 16px 16px;
+  border-radius: 3px;
+  background: #f3cd80;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
