@@ -7,8 +7,8 @@
     "build": "ng build",
     "test": "ng test --no-watch",
     "lint": "eslint src",
-    "format": "prettier --write \"src/**/*.{ts,html,css}\" \"../api/src/**/*.ts\"",
-    "format:check": "prettier --check \"src/**/*.{ts,html,css}\" \"../api/src/**/*.ts\""
+    "format": "prettier --write \"src/**/*.{ts,html,css}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,html,css}\""
   },
   "dependencies": {
     "@angular/common": "^22.3.0",
@@ -16,6 +16,8 @@
     "@angular/core": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "@fontsource/chicle": "^6.0.0",
+    "@fontsource/overlock": "^6.0.0",
     "rxjs": "~7.8.0",
     "three": "^0.188.0",
     "tslib": "^2.3.0",

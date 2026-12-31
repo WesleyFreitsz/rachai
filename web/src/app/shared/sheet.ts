@@ -11,12 +11,10 @@ import {
 @Component({
   selector: 'app-sheet',
   template: `
-    <dialog #dialog [attr.aria-label]="heading()" (close)="closed.emit()" (cancel)="keep($event)">
+    <dialog #dialog [attr.aria-label]="heading()" (close)="closed.emit()">
       <header>
         <h2>{{ heading() }}</h2>
-        @if (dismissible()) {
-          <button type="button" class="button quiet" (click)="dismiss()">Fechar</button>
-        }
+        <button type="button" class="button quiet" (click)="dismiss()">{{ dismissLabel() }}</button>
       </header>
       <ng-content />
       @if (failure(); as message) {
@@ -84,7 +82,7 @@ import {
 export class Sheet {
   readonly heading = input.required<string>();
   readonly failure = input<string | null>(null);
-  readonly dismissible = input(true);
+  readonly dismissLabel = input('Fechar');
   readonly closed = output();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
@@ -95,9 +93,5 @@ export class Sheet {
 
   dismiss(): void {
     this.dialog().nativeElement.close();
-  }
-
-  protected keep(event: Event): void {
-    if (!this.dismissible()) event.preventDefault();
   }
 }

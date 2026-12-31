@@ -30,7 +30,8 @@ export class CopyButton {
   protected readonly message = signal('');
 
   protected copy(): void {
-    const failed = () => this.message.set('Este navegador não deixou copiar. Selecione o texto e copie à mão.');
+    const failed = () =>
+      this.message.set('Este navegador não deixou copiar. Selecione o texto e copie à mão.');
     if (!('clipboard' in navigator)) {
       failed();
       return;
