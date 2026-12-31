@@ -1,0 +1,142 @@
+<app-sheet [heading]="person()?.name ?? 'Saiu da mesa'" [failure]="store.failure()" (closed)="closed.emit()">
+  @if (person(); as person) {
+    <div class="summary">
+      <img [src]="person.art" width="84" height="84" alt="" />
+      <p>
+        <strong>{{ person.totalCents | cents }}</strong>
+        <span>{{ person.balance }}</span>
+      </p>
+    </div>
+
+    <dl>
+      @for (line of consumed(); track line.id) {
+        <div>
+          <dt>{{ line.text }}</dt>
+          <dd>{{ line.cents | cents }}</dd>
+        </div>
+      } @empty {
+        <div>
+          <dt>Nada consumido até aqui</dt>
+          <dd>{{ 0 | cents }}</dd>
+        </div>
+      }
+      @if (bill().servicePercent) {
+        <div>
+          <dt>{{ person.paysService ? 'Serviço' : 'Serviço, escolheu não pagar' }}</dt>
+          <dd>{{ person.serviceCents | cents }}</dd>
+        </div>
+      }
+      @if (person.coverCents) {
+        <div>
+          <dt>Couvert</dt>
+          <dd>{{ person.coverCents | cents }}</dd>
+        </div>
+      }
+      @if (person.discountCents) {
+        <div>
+          <dt>Parte do desconto</dt>
+          <dd>−{{ person.discountCents | cents }}</dd>
+        </div>
+      }
+      <div class="sum">
+        <dt>Total</dt>
+        <dd>{{ person.totalCents | cents }}</dd>
+      </div>
+      <div>
+        <dt>Já pagou ao bar</dt>
+        <dd>{{ person.paidCents | cents }}</dd>
+      </div>
+    </dl>
+    @if (person.extraCents) {
+      <p class="soft">
+        {{ person.extraCents === 1 ? 'Um centavo' : person.extraCents + ' centavos' }} deste total vem de
+        divisão que não deu certa. A sobra vai para quem tem menos sobras até ali.
+      </p>
+    }
+
+    @if (mine()) {
+      <section>
+        <h3>Para receber de volta</h3>
+        @if (person.hasPixKey && !changingKey()) {
+          <p>Sua chave Pix está guardada.</p>
+          <div class="actions">
+            <button type="button" class="button quiet" (click)="changingKey.set(true)">Trocar chave</button>
+            <button
+              type="button"
+              class="button quiet"
+              [disabled]="store.busy()"
+              (click)="store.removePixKey()"
+            >
+              Apagar chave
+            </button>
+          </div>
+        } @else {
+          <app-pix-key-form />
+        }
+      </section>
+    }
+
+    <section>
+      <h3>Na mesa</h3>
+      @if (!bill().closed) {
+        <form (submit)="rename($event)">
+          <label class="field">
+            <span>Nome</span>
+            <input
+              #nameField
+              required
+              maxlength="24"
+              autocomplete="off"
+              [value]="name()"
+              (input)="name.set(nameField.value)"
+            />
+          </label>
+          <button class="button quiet" [disabled]="store.busy()">Mudar nome</button>
+        </form>
+        <label class="check">
+          <input
+            #serviceField
+            type="checkbox"
+            [checked]="person.paysService"
+            [disabled]="store.busy()"
+            (change)="store.updatePerson(person.id, { paysService: serviceField.checked })"
+          />
+          <span>Paga a taxa de serviço, que é opcional por lei</span>
+        </label>
+      }
+      <div class="actions">
+        @if (!store.me() && !person.seated) {
+          <button type="button" class="button" [disabled]="store.busy()" (click)="store.takeSeat(person.id)">
+            Sou eu
+          </button>
+        }
+        @if (mine()) {
+          <button
+            type="button"
+            class="button quiet"
+            [disabled]="store.busy()"
+            (click)="store.releaseSeat(person.id)"
+          >
+            Não sou {{ person.name }}
+          </button>
+        } @else if (canFree() && person.seated) {
+          <button
+            type="button"
+            class="button quiet"
+            [disabled]="store.busy()"
+            (click)="store.releaseSeat(person.id)"
+          >
+            Liberar para outro aparelho
+          </button>
+        }
+        @if (!bill().closed && removable()) {
+          <button type="button" class="button danger" [disabled]="store.busy()" (click)="remove()">
+            Tirar da mesa
+          </button>
+        }
+      </div>
+    </section>
+  } @else {
+    <p>Alguém tirou esta pessoa da mesa.</p>
+  }
+</app-sheet>

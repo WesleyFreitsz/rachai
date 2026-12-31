@@ -1,10 +1,12 @@
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { computed, inject, Injectable, linkedSignal, type OnDestroy, signal } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { filter, finalize, Observable, Subject, switchMap, takeUntil } from 'rxjs';
+import { EMPTY, filter, finalize, Observable, retry, Subject, switchMap, takeUntil, timer } from 'rxjs';
 import { errorMessage } from './error-message';
 import type { Bill, ItemInput, PixKeyType } from './models';
 import { keepSeat, readSeat, type Seat } from './seats';
+
+const RECONNECT_MS = 4000;
 
 type Method = 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -13,7 +15,7 @@ export class BillStore implements OnDestroy {
   readonly secret = signal('');
   readonly busy = signal(false);
   readonly failure = signal<string | null>(null);
-  readonly notice = signal('');
+  readonly notice = signal<{ text: string } | null>(null);
   readonly online = signal(true);
   readonly seat = linkedSignal<Seat | null>(() => readSeat(this.secret()));
 
@@ -41,7 +43,9 @@ export class BillStore implements OnDestroy {
     toObservable(this.secret)
       .pipe(
         filter((secret) => secret !== ''),
-        switchMap(() => this.listen()),
+        switchMap(() =>
+          this.listen().pipe(retry({ delay: () => (this.gone() ? EMPTY : timer(RECONNECT_MS)) })),
+        ),
         takeUntil(this.destroy$),
       )
       .subscribe((bill) => this.accept(bill));
@@ -94,23 +98,31 @@ export class BillStore implements OnDestroy {
   }
 
   releaseSeat(id: string): void {
-    this.change('DELETE', `/people/${id}/seat`, null, () => {
-      if (id === this.seat()?.personId) this.sit(null);
-    });
+    this.change('DELETE', `/people/${id}/seat`, null);
+    if (id === this.seat()?.personId) this.sit(null);
   }
 
-  takeSeat(personId: string, done: () => void): void {
-    this.run(this.http.post<{ token: string }>(this.address(`/people/${personId}/seat`), null), ({ token }) => {
-      this.sit({ personId, token });
-      done();
-    });
+  takeSeat(personId: string): void {
+    this.run(
+      this.http.post<{ token: string }>(this.address(`/people/${personId}/seat`), null),
+      ({ token }) => {
+        this.sit({ personId, token });
+      },
+    );
   }
 
   savePixKey(pix: { type: PixKeyType; key: string }, done: () => void): void {
     this.change('PUT', `/people/${this.seat()?.personId}/pix-key`, pix, done, 'Chave Pix guardada.');
   }
 
-  changeFees(fees: Partial<Pick<Bill, 'servicePercent' | 'coverCents' | 'discountCents'>>, done: () => void): void {
+  removePixKey(): void {
+    this.change('DELETE', `/people/${this.seat()?.personId}/pix-key`, null, undefined, 'Chave Pix apagada.');
+  }
+
+  changeFees(
+    fees: Partial<Pick<Bill, 'servicePercent' | 'coverCents' | 'discountCents'>>,
+    done: () => void,
+  ): void {
     this.change('PATCH', '/fees', fees, done, 'Taxas atualizadas.');
   }
 
@@ -138,7 +150,7 @@ export class BillStore implements OnDestroy {
     const request = this.http.request<Bill>(method, this.address(path), { body, headers: this.headers() });
     this.run(request, (bill) => {
       this.accept(bill);
-      this.notice.set(notice);
+      if (notice) this.notice.set({ text: notice });
       done?.();
     });
   }
@@ -167,7 +179,11 @@ export class BillStore implements OnDestroy {
     return new Observable((subscriber) => {
       const source = new EventSource(this.address('/events'));
       source.onopen = () => this.online.set(true);
-      source.onerror = () => this.online.set(false);
+      source.onerror = () => {
+        this.online.set(false);
+        if (source.readyState === EventSource.CLOSED)
+          subscriber.error(new Error('A mesa parou de responder.'));
+      };
       source.onmessage = ({ data }: MessageEvent<string>) => subscriber.next(JSON.parse(data) as Bill);
       return () => source.close();
     });

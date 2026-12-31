@@ -18,11 +18,12 @@
     <label class="field">
       <span>Nome na comanda</span>
       <input
+        #nameField
         maxlength="40"
         autocomplete="off"
         [placeholder]="kinds[0].id === kind() ? 'Cerveja 600 ml' : 'Do jeito que veio na conta'"
         [value]="name()"
-        (input)="name.set($any($event.target).value)"
+        (input)="name.set(nameField.value)"
       />
     </label>
 
@@ -30,12 +31,13 @@
       <label class="field">
         <span>Preço de cada um</span>
         <input
+          #priceField
           required
           inputmode="decimal"
           autocomplete="off"
           placeholder="14,90"
           [value]="price()"
-          (input)="price.set($any($event.target).value)"
+          (input)="price.set(priceField.value)"
         />
       </label>
       <div class="field" role="group" aria-label="Quantidade">
@@ -72,9 +74,10 @@
         @if (mode() === 'equal') {
           <label class="guest" [class.on]="person.units > 0">
             <input
+              #sharesField
               type="checkbox"
               [checked]="person.units > 0"
-              (change)="setUnits(person.id, $any($event.target).checked ? 1 : 0)"
+              (change)="setUnits(person.id, sharesField.checked ? 1 : 0)"
             />
             <img [src]="person.art" width="40" height="40" alt="" />
             <span>{{ person.name }}</span>
@@ -125,15 +128,21 @@
       </div>
     }
 
+    @if (gone()) {
+      <p class="failure" role="alert">
+        Alguém tirou este item da comanda enquanto você editava. Feche e lance de novo se ele ainda vale.
+      </p>
+    }
+
     <div class="actions">
-      <button class="button" [disabled]="store.busy() || rival()">
+      <button class="button" [disabled]="store.busy() || gone() || rival()">
         {{ item() ? 'Salvar item' : 'Pôr na comanda' }}
       </button>
       @if (item(); as current) {
         <button
           type="button"
           class="button danger"
-          [disabled]="store.busy() || rival()"
+          [disabled]="store.busy() || gone() || rival()"
           (click)="remove(current)"
         >
           Tirar da comanda

@@ -10,7 +10,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { BillStore } from '../core/bill-store';
-import { type Bill, type Item, type ItemInput, itemKinds, type ItemKind, type SplitMode } from '../core/models';
+import {
+  type Bill,
+  type Item,
+  type ItemInput,
+  itemKinds,
+  type ItemKind,
+  type SplitMode,
+} from '../core/models';
 import { CentsPipe, centsToField, parseCents } from '../core/money';
 import { explainEqualSplit, whoShares } from '../core/wording';
 import { Sheet } from '../shared/sheet';
@@ -28,6 +35,7 @@ const kinds = Object.entries(itemKinds).map(([id, label]) => ({ id: id as ItemKi
 export class ItemSheet implements OnInit {
   readonly bill = input.required<Bill>();
   readonly item = input<Item | null>(null);
+  readonly gone = input(false);
   readonly closed = output();
 
   protected readonly store = inject(BillStore);
@@ -61,16 +69,17 @@ export class ItemSheet implements OnInit {
     if (this.mode() === 'equal') return explainEqualSplit(cents * this.quantity(), this.chosen());
     if (this.left() === 0) return 'Todas as unidades têm dono.';
     const [count, noun] = [Math.abs(this.left()), Math.abs(this.left()) === 1 ? 'unidade' : 'unidades'];
-    return this.left() > 0 ? `Falta dizer de quem é ${count} ${noun}.` : `Tem ${count} ${noun} a mais que o pedido.`;
+    return this.left() > 0
+      ? `Falta dizer de quem é ${count} ${noun}.`
+      : `Tem ${count} ${noun} a mais que o pedido.`;
   });
   protected readonly rival = computed(() => {
     const item = this.item();
-    if (!item || item.version === this.version()) return null;
+    if (!item || this.gone() || this.store.busy() || item.version === this.version()) return null;
     return { ...item, who: whoShares(item, this.bill().people) };
   });
 
   ngOnInit(): void {
-    this.store.clearFailure();
     const item = this.item();
     if (item) this.fill(item);
     else this.markEveryone();

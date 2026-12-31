@@ -7,6 +7,7 @@ export type Step = { text: string } & (
   | { action: 'add' | 'close' | 'wait' }
   | { action: 'divide'; itemId: string }
   | { action: 'pay'; missingCents: number }
+  | { action: 'transfer'; transferId: string }
 );
 
 export function whoShares(item: Item, people: Person[]): string {
@@ -35,7 +36,40 @@ export function explainEqualSplit(totalCents: number, people: number): string {
   return `Não divide certo por ${people}: ${more} ${formatCents(base + 1)} e ${less} ${formatCents(base)}. O centavo a mais vai para quem pegou menos sobras até aqui.`;
 }
 
-export function nextStep(bill: Bill): Step {
+export function balanceOf({ balanceCents }: Person): string {
+  if (balanceCents === 0) return 'acertado';
+  return balanceCents < 0 ? `paga ${formatCents(-balanceCents)}` : `recebe ${formatCents(balanceCents)}`;
+}
+
+function closedStep({ transfers, people }: Bill, me: Person | null): Step {
+  const pending = transfers.filter(({ paid }) => !paid);
+  if (pending.length === 0) {
+    return {
+      action: 'wait',
+      text: transfers.length
+        ? 'Todo mundo acertou. Pode levantar da mesa.'
+        : 'Cada um já pagou a sua parte. Ninguém deve nada.',
+    };
+  }
+  const nameOf = (id: string) => people.find((person) => person.id === id)?.name;
+  const mine = pending.find(({ fromId }) => fromId === me?.id) ?? pending.find(({ toId }) => toId === me?.id);
+  if (mine) {
+    const amount = formatCents(mine.amountCents);
+    return {
+      action: 'transfer',
+      transferId: mine.id,
+      text:
+        mine.fromId === me?.id
+          ? `Você paga ${amount} a ${nameOf(mine.toId)}.`
+          : `${nameOf(mine.fromId)} paga ${amount} a você.`,
+    };
+  }
+  const count = pending.length === 1 ? 'Falta 1 Pix' : `Faltam ${pending.length} Pix`;
+  return { action: 'wait', text: `${count} para acertar a mesa.${me ? ' Nenhum é seu.' : ''}` };
+}
+
+export function nextStep(bill: Bill, me: Person | null): Step {
+  if (bill.closed) return closedStep(bill, me);
   const { totals, items } = bill;
   if (items.length === 0) return { action: 'add', text: 'A comanda está em branco. Lance o primeiro item.' };
   const loose = items.find(({ unassignedCents }) => unassignedCents > 0);

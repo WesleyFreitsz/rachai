@@ -1,0 +1,84 @@
+<app-sheet
+  [heading]="transfer() ? transfer()!.from.name + ' paga a ' + transfer()!.to.name : 'Bilhete recolhido'"
+  [failure]="store.failure()"
+  (closed)="closed.emit()"
+>
+  @if (transfer(); as transfer) {
+    <p class="amount" [class.settled]="transfer.paid">
+      {{ transfer.amountCents | cents }}
+      @if (transfer.paid) {
+        <span>pago</span>
+      }
+    </p>
+
+    @if (paying()) {
+      @if (charge.hasValue()) {
+        <div class="pix">
+          <app-qr
+            [text]="charge.value().payload"
+            [label]="'QR do Pix de ' + (transfer.amountCents | cents) + ' para ' + transfer.to.name"
+          />
+          <div>
+            <p>Leia o QR no aplicativo do banco ou copie o código e cole em Pix copia e cola.</p>
+            <app-copy-button
+              action="Copiar código Pix"
+              label="Pix copia e cola"
+              [text]="charge.value().payload"
+            />
+            <p class="soft">
+              {{ keyTypes[charge.value().keyType] }}: <b>{{ charge.value().key }}</b>
+            </p>
+          </div>
+        </div>
+        @if (bill().example) {
+          <p class="warning">
+            Esta é a mesa de exemplo: a chave não existe e o banco vai recusar o pagamento.
+          </p>
+        } @else {
+          <p class="soft">
+            Quem move o dinheiro é o seu banco. Antes de confirmar, veja lá se o nome é mesmo o de
+            {{ transfer.to.name }}.
+          </p>
+        }
+      } @else if (chargeFailure(); as message) {
+        <p class="failure" role="alert">{{ message }}</p>
+        <button type="button" class="button quiet" (click)="charge.reload()">Tentar de novo</button>
+      } @else if (charge.isLoading()) {
+        <p role="status">Escrevendo o código Pix…</p>
+      } @else {
+        <p role="status">
+          {{ transfer.to.name }} ainda não informou a chave Pix. Assim que informar, o QR aparece aqui
+          sozinho.
+        </p>
+      }
+    } @else if (receiving()) {
+      @if (transfer.to.hasPixKey) {
+        <p>{{ transfer.from.name }} já vê o QR com a sua chave. Quando o dinheiro cair, marque aqui.</p>
+      } @else {
+        <p>Diga a sua chave para {{ transfer.from.name }} receber o QR pronto.</p>
+        <app-pix-key-form />
+      }
+    } @else {
+      <p>
+        Só {{ transfer.from.name }} vê a chave e o QR. Este bilhete muda para pago quando um dos dois marcar.
+      </p>
+      @if (!store.me()) {
+        <button type="button" class="button" (click)="seatWanted.emit()">Dizer quem sou</button>
+      }
+    }
+
+    @if (paying() || receiving()) {
+      <button
+        type="button"
+        class="button mark"
+        [class.quiet]="transfer.paid"
+        [disabled]="store.busy()"
+        (click)="store.markPaid(transfer.id, !transfer.paid)"
+      >
+        {{ transfer.paid ? 'Desmarcar pagamento' : paying() ? 'Já paguei' : 'Já recebi' }}
+      </button>
+    }
+  } @else {
+    <p>A conta foi reaberta, e os bilhetes serão refeitos quando ela fechar de novo.</p>
+  }
+</app-sheet>

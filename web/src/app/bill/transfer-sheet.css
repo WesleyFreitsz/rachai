@@ -1,0 +1,65 @@
+.amount {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 14px;
+  font-size: 3.2rem;
+  font-family: var(--display);
+  line-height: 1;
+}
+
+.amount span {
+  padding: 4px 14px 6px;
+  border: 3px solid var(--bottle);
+  border-radius: 4px;
+  color: var(--bottle);
+  font-size: 1.5rem;
+  rotate: -7deg;
+}
+
+.pix {
+  display: grid;
+  gap: 18px;
+}
+
+.pix app-qr {
+  width: min(100%, 17rem);
+  margin-inline: auto;
+  box-shadow: 4px 8px 14px rgb(58 34 14 / 40%);
+}
+
+.pix > div {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.soft {
+  color: var(--ink-soft);
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.pix ~ .soft,
+.warning,
+app-pix-key-form,
+.failure + .button {
+  display: block;
+  margin-top: 16px;
+}
+
+.warning {
+  padding: 10px 14px 12px;
+  border-radius: 3px;
+  background: #f3cd80;
+}
+
+.mark {
+  margin-top: 24px;
+}
+
+@media (min-width: 34rem) {
+  .pix {
+    grid-template-columns: 13rem minmax(0, 1fr);
+  }
+}

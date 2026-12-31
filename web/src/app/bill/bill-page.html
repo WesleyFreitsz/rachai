@@ -1,0 +1,101 @@
+@if (store.gone()) {
+  <main class="lost">
+    <div class="paper">
+      <h1>Esta mesa já foi recolhida</h1>
+      <p>O link está incompleto ou a mesa passou dos 30 dias e foi apagada com tudo dentro.</p>
+      <a class="button" routerLink="/">Abrir outra mesa</a>
+    </div>
+  </main>
+} @else {
+  <main class="room">
+    <a class="sign" routerLink="/">Rachaí</a>
+    <app-table-top
+      [people]="people()"
+      [things]="things()"
+      [notes]="notes()"
+      (personPicked)="show({ kind: 'person', id: $event })"
+      (thingPicked)="show({ kind: 'item', id: $event })"
+      (notePicked)="show({ kind: 'transfer', id: $event })"
+      (dropped)="divide($event)"
+    />
+
+    @if (bill(); as bill) {
+      @if (step(); as step) {
+        <section class="plaque" aria-label="Próximo passo">
+          @if (!store.online()) {
+            <p class="offline" role="status">Sem conexão com a mesa. Tentando de novo.</p>
+          }
+          @if (!sheet() && store.failure(); as message) {
+            <p class="failure" role="alert">{{ message }}</p>
+          }
+          <p>{{ step.text }}</p>
+          @if (step.button) {
+            <button type="button" class="button" [disabled]="store.busy()" (click)="follow(step)">
+              {{ step.button }}
+            </button>
+          }
+        </section>
+      }
+
+      <app-comanda
+        [bill]="bill"
+        (itemPicked)="show({ kind: 'item', id: $event })"
+        (personPicked)="show({ kind: 'person', id: $event })"
+        (transferPicked)="show({ kind: 'transfer', id: $event })"
+        (feesPicked)="show({ kind: 'fees' })"
+        (sharePicked)="show({ kind: 'share' })"
+        (paymentPicked)="show({ kind: 'payment', cents: $event })"
+      />
+
+      <div class="notices" role="status">
+        @for (notice of [store.notice()]; track notice) {
+          @if (notice) {
+            <p>{{ notice.text }}</p>
+          }
+        }
+      </div>
+
+      @if (asking()) {
+        <app-seat-sheet [bill]="bill" (closed)="justLooking.set(true)" />
+      }
+      @if (sheet(); as open) {
+        @switch (open.kind) {
+          @case ('item') {
+            <app-item-sheet [bill]="bill" [item]="item()" [gone]="itemGone()" (closed)="sheet.set(null)" />
+          }
+          @case ('person') {
+            <app-person-sheet [bill]="bill" [personId]="open.id" (closed)="sheet.set(null)" />
+          }
+          @case ('payment') {
+            <app-payment-sheet [bill]="bill" [cents]="open.cents" (closed)="sheet.set(null)" />
+          }
+          @case ('transfer') {
+            <app-transfer-sheet
+              [bill]="bill"
+              [transferId]="open.id"
+              (seatWanted)="askWhoIAm()"
+              (closed)="sheet.set(null)"
+            />
+          }
+          @case ('fees') {
+            <app-fees-sheet [bill]="bill" (closed)="sheet.set(null)" />
+          }
+          @case ('share') {
+            <app-share-sheet [bill]="bill" [secret]="secret()" (closed)="sheet.set(null)" />
+          }
+        }
+      }
+    } @else {
+      <section class="paper waiting">
+        @if (store.loaded.error()) {
+          <h1>A mesa não abriu</h1>
+          <p>Não deu para falar com o servidor. Confira sua conexão.</p>
+          <button type="button" class="button" (click)="store.loaded.reload()">Tentar de novo</button>
+        } @else {
+          <h1>Abrindo a mesa…</h1>
+          <p role="status">Buscando a comanda e quem está nela.</p>
+        }
+      </section>
+    }
+  </main>
+}

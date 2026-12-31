@@ -1,0 +1,180 @@
+<div class="slip">
+  <header>
+    <h1>{{ bill().name }}</h1>
+    <p class="soft">Esta mesa é apagada em {{ bill().expiresAt | date: 'dd/MM/yyyy' }}.</p>
+    <div class="actions">
+      <button type="button" class="button quiet" (click)="sharePicked.emit()">Chamar para a mesa</button>
+      @if (!bill().closed) {
+        <button type="button" class="button quiet" (click)="itemPicked.emit(null)">Lançar item</button>
+      }
+    </div>
+  </header>
+
+  @if (bill().closed) {
+    <section aria-labelledby="transfers-title">
+      <h2 id="transfers-title">Quem paga quem</h2>
+      @if (transfers().length) {
+        <ul class="plain-list rows">
+          @for (transfer of transfers(); track transfer.id) {
+            <li>
+              <button type="button" class="row" (click)="transferPicked.emit(transfer.id)">
+                <span class="main">{{ transfer.from }} paga a {{ transfer.to }}</span>
+                <span class="value">{{ transfer.amountCents | cents }}</span>
+                <span class="more">{{ transfer.paid ? 'Pago' : 'Falta pagar' }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+        <p class="soft">É o menor número de Pix que o Rachaí achou para zerar a mesa.</p>
+      } @else {
+        <p>Ninguém deve nada: cada um já pagou a sua parte ao bar.</p>
+      }
+      <button
+        type="button"
+        class="button quiet"
+        [disabled]="store.busy() || anyPaid()"
+        (click)="store.reopen()"
+      >
+        Reabrir a conta
+      </button>
+      @if (anyPaid()) {
+        <p class="soft">Para reabrir, desmarque antes os Pix que já constam como pagos.</p>
+      }
+    </section>
+  }
+
+  <section aria-labelledby="items-title">
+    <h2 id="items-title">O que veio</h2>
+    @if (items().length) {
+      <ul class="plain-list rows">
+        @for (item of items(); track item.id) {
+          <li>
+            <button
+              type="button"
+              class="row pictured"
+              [class.loose]="item.unassignedCents > 0"
+              [disabled]="bill().closed"
+              (click)="itemPicked.emit(item.id)"
+            >
+              <img [src]="'/itens/' + item.kind + '.webp'" width="44" height="44" alt="" />
+              <span class="main">{{ item.quantity }} × {{ item.name }}</span>
+              <span class="value">{{ item.totalCents | cents }}</span>
+              <span class="more">
+                {{ item.who }}
+                @if (item.unassignedCents > 0 && item.shares.length) {
+                  <b>Sem dono: {{ item.unassignedCents | cents }}</b>
+                }
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="blank">Nada lançado ainda. Cada item que chegar na mesa entra aqui, com quem dividiu.</p>
+    }
+  </section>
+
+  <section aria-labelledby="total-title">
+    <h2 id="total-title" class="hidden">Total</h2>
+    <dl>
+      <div>
+        <dt>Consumo</dt>
+        <dd>{{ bill().totals.consumptionCents | cents }}</dd>
+      </div>
+      @if (bill().servicePercent) {
+        <div>
+          <dt>Serviço de {{ bill().servicePercent }}%, opcional</dt>
+          <dd>{{ bill().totals.serviceCents | cents }}</dd>
+        </div>
+      }
+      @if (bill().coverCents) {
+        <div>
+          <dt>Couvert, {{ bill().coverCents | cents }} por pessoa</dt>
+          <dd>{{ bill().totals.coverCents | cents }}</dd>
+        </div>
+      }
+      @if (bill().totals.discountCents) {
+        <div>
+          <dt>Desconto</dt>
+          <dd>−{{ bill().totals.discountCents | cents }}</dd>
+        </div>
+      }
+      <div class="total">
+        <dt>Total</dt>
+        <dd>{{ bill().totals.totalCents | cents }}</dd>
+      </div>
+    </dl>
+    @if (!bill().closed) {
+      <button type="button" class="button quiet" (click)="feesPicked.emit()">Taxa, couvert e desconto</button>
+    }
+  </section>
+
+  <section aria-labelledby="payments-title">
+    <h2 id="payments-title">Já pago ao bar</h2>
+    @if (payments().length) {
+      <ul class="plain-list rows">
+        @for (payment of payments(); track payment.id) {
+          <li class="payment">
+            <span class="main">{{ payment.name }}</span>
+            <span class="value">{{ payment.amountCents | cents }}</span>
+            @if (!bill().closed) {
+              <button
+                type="button"
+                class="button quiet"
+                [attr.aria-label]="
+                  'Apagar pagamento de ' + payment.name + ', ' + (payment.amountCents | cents)
+                "
+                [disabled]="store.busy()"
+                (click)="store.removePayment(payment.id)"
+              >
+                Apagar
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="soft">Ninguém pagou ainda.</p>
+    }
+    @if (!bill().closed && missingCents() > 0) {
+      <p>
+        Falta <b>{{ missingCents() | cents }}</b> do total.
+      </p>
+      <button type="button" class="button quiet" (click)="paymentPicked.emit(missingCents())">
+        Registrar pagamento
+      </button>
+    }
+  </section>
+
+  <section aria-labelledby="people-title">
+    <h2 id="people-title">Quem está na mesa</h2>
+    <ul class="plain-list rows">
+      @for (person of people(); track person.id) {
+        <li>
+          <button type="button" class="row pictured" (click)="personPicked.emit(person.id)">
+            <img class="round" [src]="person.art" width="44" height="44" alt="" />
+            <span class="main">{{ person.name }}{{ person.me ? ' (você)' : '' }}</span>
+            <span class="value">{{ person.totalCents | cents }}</span>
+            <span class="more">{{ person.balance }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+    @if (!bill().closed) {
+      <form (submit)="seat($event)">
+        <label class="field">
+          <span>Chegou mais gente?</span>
+          <input
+            #nameField
+            required
+            maxlength="24"
+            autocomplete="off"
+            [value]="newcomer()"
+            (input)="newcomer.set(nameField.value)"
+          />
+        </label>
+        <button class="button quiet" [disabled]="store.busy()">Pôr na mesa</button>
+      </form>
+    }
+  </section>
+</div>
