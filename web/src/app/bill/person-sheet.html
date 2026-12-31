@@ -72,7 +72,7 @@
             </button>
           </div>
         } @else {
-          <app-pix-key-form />
+          <app-pix-key-form (saved)="changingKey.set(false)" />
         }
       </section>
     }

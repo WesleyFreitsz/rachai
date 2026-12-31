@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
 import { BillStore } from '../core/bill-store';
 import { pixKeyTypes, type PixKeyType } from '../core/models';
 
@@ -64,6 +64,8 @@ const examples: Record<PixKeyType, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PixKeyForm {
+  readonly saved = output();
+
   protected readonly store = inject(BillStore);
   protected readonly types = types;
   protected readonly examples = examples;
@@ -76,6 +78,6 @@ export class PixKeyForm {
 
   protected save(event: Event): void {
     event.preventDefault();
-    this.store.savePixKey({ type: this.type(), key: this.key() }, () => this.key.set(''));
+    this.store.savePixKey({ type: this.type(), key: this.key() }, () => this.saved.emit());
   }
 }
